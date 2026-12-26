@@ -4,9 +4,9 @@ A small study on the IEEE 33-bus test feeder. Cars arrive in the evening, plug i
 
 **Try it in the browser:** https://inventornext.github.io/ev-hosting-33bus/
 
-Press Start, tap a house to build a charging station, and watch the evening. The engineer's view has the feeder diagram, the voltage curve and the EV limit at each bus.
+Press Start and watch the evening. Tap a dashed box to build another charging station. The picture shows five of the 33 buses (3, 6, 10, 14 and 18); the load flow solves all of them. The engineer's view has the feeder diagram, the voltage curve and the EV limit at each bus.
 
-![EV Town](results/town.png)
+![One road, five houses](results/road.png)
 
 ## What it shows
 
@@ -38,7 +38,7 @@ pytest
 
 - `feeder.py`: feeder data, backward-forward sweep load flow, EV limit per bus
 - `evening.py`: car arrivals, queues and the half-power rule
-- `docs/`: the town page and the engineer's view, which solve the same load flow in JavaScript
+- `docs/`: the simple page and the engineer's view, which solve the same load flow in JavaScript
 
 ## Checks
 

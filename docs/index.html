@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EV Town: how many EVs can a feeder take?</title>
-<meta name="description" content="Build EV charging stations in a small town, start the evening, and watch what happens to the voltage. IEEE 33-bus load flow in the browser.">
+<title>How many EVs can one power line take?</title>
+<meta name="description" content="Build EV charging stations along one road, start the evening, and watch what happens to the voltage. IEEE 33-bus load flow in the browser.">
 <style>
 :root{--ink:#1b2430;--mute:#59636f;--line:#d3d9df;--go:#14843f;--bad:#c8202f;--blue:#1766b8}
 *{box-sizing:border-box}
@@ -52,16 +52,16 @@ button:focus-visible,input:focus-visible,canvas:focus-visible,summary:focus-visi
 </head>
 <body>
 <main>
-<h1>How many EVs can a town's power line take?</h1>
+<h1>How many EVs can one power line take?</h1>
 <div class="cols">
   <div id="stage">
     <div id="bar"><button id="go">Start</button><span id="clock"></span></div>
     <p id="msg" role="status"></p>
-    <canvas id="town" tabindex="0" aria-label="Map of the town. 33 plots on one power line, with houses, charging stations and cars."></canvas>
+    <canvas id="town" tabindex="0" aria-label="One road and one power line with five houses. Each house has a place for a charging station."></canvas>
   </div>
   <div>
     <label class="smart"><input type="checkbox" id="smart" role="switch"><span><b>Half-power charging</b><small>When the voltage gets low, that station charges at half power.</small></span></label>
-    <h2>The evening in numbers</h2>
+    <h2>Full power or half power?</h2>
     <table><thead><tr><th></th><th>Full power</th><th>Half-power rule</th></tr></thead><tbody id="res"></tbody></table>
     <p id="say"></p>
     <h2>Change the evening</h2>
@@ -69,8 +69,8 @@ button:focus-visible,input:focus-visible,canvas:focus-visible,summary:focus-visi
     <div class="f"><label for="points">Charging points at each station <b id="opoints"></b></label><div class="st"><button data-s="points" data-d="-1" aria-label="Fewer charging points">&minus;</button><input type="range" id="points" min="5" max="60" step="5" value="25"><button data-s="points" data-d="1" aria-label="More charging points">+</button></div></div>
     <div class="f"><label for="kw">Charger power <b id="okw"></b></label><div class="st"><button data-s="kw" data-d="-1" aria-label="Less power">&minus;</button><input type="range" id="kw" min="3.7" max="59.2" step="3.7" value="7.4"><button data-s="kw" data-d="1" aria-label="More power">+</button></div></div>
     <details><summary>How it works</summary>
-      <p>The town is the IEEE 33-bus test feeder: one substation and 32 plots on a single power line. For every five minutes the page solves the full load flow. The number on each plot is its voltage in percent of normal. Below 90% it is too low.</p>
-      <p>Car arrivals and the household load are assumed, not measured. Cars on the streets are for show; the number charging at each station comes from the simulation.</p>
+      <p>Behind the picture is the IEEE 33-bus test feeder. For every five minutes the page solves the load flow for all 33 buses. To keep the picture simple it shows only five of them: houses 1 to 5 are buses 3, 6, 10, 14 and 18. The number under each house is its voltage in percent of normal. Below 90% is too low.</p>
+      <p>Car arrivals and the household load are assumed, not measured. Cars on the road are for show; the number charging at each station comes from the simulation.</p>
       <p>The half-power rule keeps the voltage up, but drivers at the far end of the line wait the longest. For coordination through locational prices instead, see G. K. Pandey and D. Das, <i>Journal of Energy Storage</i>, vol. 189, 126446: <a href="https://doi.org/10.1016/j.est.2026.126446">doi.org/10.1016/j.est.2026.126446</a></p>
       <p class="note">Feeder data: Baran and Wu, 1989.</p>
     </details>
