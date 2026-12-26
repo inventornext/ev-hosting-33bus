@@ -68,7 +68,7 @@ function station(c, i, s, pts) {
   for (let k = 0; k < 10; k++) { const X = SX + 6 + (k % 5) * 32, Y = y + 28 + (k / 5 | 0) * 24; c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 1.2; c.strokeRect(X, Y, 30, 20); if (k < full) { c.save(); c.translate(X + 15, Y + 10); carTop(c, PAINT[(k * 3 + i) % 8]); c.restore(); } }
   c.fillStyle = s[2] ? "#d97700" : "#14843f"; rr(c, SX - 3, y - 4, SW + 6, 27, 6); c.fill();
   const a = SX + 13, b = y + 9.5; c.fillStyle = "#ffe14a"; c.beginPath(); c.moveTo(a + 3, b - 10); c.lineTo(a - 6, b + 2); c.lineTo(a, b + 2); c.lineTo(a - 3, b + 10); c.lineTo(a + 6, b - 2); c.lineTo(a + .5, b - 2); c.closePath(); c.fill();
-  text(c, s[0] + " charging" + (s[1] ? ", " + s[1] + " waiting" : ""), SX + 26, y + 14.5, 13.5, "#fff");
+  text(c, s[0] + " charging" + (s[1] ? ", " + s[1] + " waiting" : ""), SX + 26, y + 14.5, s[1] > 9 ? 12 : 13.5, "#fff");
 }
 function paint() {
   const c = bx, r = cur(), m = r.v[S.t], d = dark(S.t), pts = +$("points").value;
