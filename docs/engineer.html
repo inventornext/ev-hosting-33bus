@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How many EVs can a feeder take?</title>
+<meta name="description" content="IEEE 33-bus load flow in the browser. Place EV charging stations and watch the voltage through one evening.">
+<style>
+:root{--ink:#1c1f23;--mute:#5d646c;--line:#cfd4d9;--bad:#d11f35;--ok:#1766b8;--rule:#0f8a4b}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--ok)}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin:14px 0 16px}
+.tabs button{border:0;background:none;padding:10px 0;font:inherit;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink);font-weight:600}
+.cols{display:grid;grid-template-columns:380px 1fr;gap:28px;align-items:start}
+svg{display:block;width:100%;height:auto;font-family:inherit;touch-action:manipulation}
+.bus{cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 12px}
+.act{font:inherit;padding:9px 18px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer;min-width:84px}
+.big{font-size:30px;font-weight:600;line-height:1.1}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;touch-action:pan-y;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#d5dade}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#d5dade}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--ok);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--ok)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ok);border:3px solid #fff}
+.st{display:flex;align-items:center;gap:8px}
+.st button{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);font-size:22px;line-height:1;cursor:pointer;touch-action:manipulation}
+.f label{display:block;font-size:14px;color:var(--mute)}
+.f label b{color:var(--ink);float:right}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 14px}
+th,td{text-align:right;padding:6px 0 6px 10px;border-bottom:1px solid var(--line);font-weight:400}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+thead th{color:var(--mute);font-size:14px}
+.key{margin:0 0 4px;font-size:14px}
+#ctl{margin-bottom:12px}
+#net text{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+#net text.in{stroke:none}
+.note{font-size:14px;color:var(--mute)}
+.seg label{margin-right:16px;cursor:pointer;white-space:nowrap}
+button:focus-visible,input:focus-visible,.bus:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.cols{grid-template-columns:1fr;gap:18px}}
+</style>
+</head>
+<body>
+<main>
+<p style="margin:0 0 6px"><a href="index.html">Back to the town</a></p>
+<h1>How many EVs can a feeder take?</h1>
+<p>The IEEE 33-bus test feeder, solved in your browser. Tap a bus to add or remove a charging station, then run the evening and see where the voltage gives way first.</p>
+<div class="tabs" role="tablist">
+  <button id="t0" role="tab" aria-selected="true">One evening</button>
+  <button id="t1" role="tab" aria-selected="false">EV limit at each bus</button>
+</div>
+<div id="ctl">
+      <div class="row"><button class="act" id="play">Play</button><span class="big" id="clock"></span><span id="now"></span></div>
+      <input type="range" id="time" min="0" max="287" value="90" aria-label="Time of day">
+      <div class="row seg" role="radiogroup" aria-label="Case shown on the feeder"><span class="note">Feeder shows:</span>
+        <label><input type="radio" name="c" value="0" checked> no control</label>
+        <label><input type="radio" name="c" value="1"> half-power rule</label></div>
+</div>
+<div class="cols">
+  <div><svg id="net" viewBox="0 0 380 700" role="group" aria-label="33-bus feeder"></svg></div>
+  <div>
+    <section id="p0">
+      <p class="key">Lowest voltage on the feeder: <b>no control</b>, <b style="color:var(--rule)">half-power rule</b></p>
+      <svg id="chart" viewBox="0 0 400 216" role="img" aria-label="Lowest voltage on the feeder through the evening"></svg>
+      <table><thead><tr><th></th><th>No control</th><th>Half-power rule</th></tr></thead><tbody id="res"></tbody></table>
+      <p id="say"></p>
+      <div class="grid">
+        <div class="f"><label for="cars">Cars per station <b id="oc"></b></label><div class="st"><button type="button" data-s="cars" data-d="-1" aria-label="Less: Cars per station">&minus;</button><input type="range" id="cars" min="10" max="120" step="5" value="60"><button type="button" data-s="cars" data-d="1" aria-label="More: Cars per station">+</button></div></div>
+        <div class="f"><label for="points">Charging points <b id="op"></b></label><div class="st"><button type="button" data-s="points" data-d="-1" aria-label="Less: Charging points">&minus;</button><input type="range" id="points" min="5" max="60" step="5" value="25"><button type="button" data-s="points" data-d="1" aria-label="More: Charging points">+</button></div></div>
+      </div>
+    </section>
+    <section id="p1" hidden>
+      <h2 id="ht"></h2>
+      <p>The number beside each bus is the most EVs that can charge there together before some bus on the feeder falls below the limit. Only one bus is loaded at a time.</p>
+      <p id="hsay"></p>
+      <p class="note">This checks voltage only. The test data has no line current ratings, so the very large numbers near the substation are not real: the cable would overload first. They are shown as 500+.</p>
+    </section>
+    <div class="grid">
+      <div class="f"><label for="kw">Charger power <b id="ok"></b></label><div class="st"><button type="button" data-s="kw" data-d="-1" aria-label="Less: Charger power">&minus;</button><input type="range" id="kw" min="3.7" max="59.2" step="3.7" value="7.4"><button type="button" data-s="kw" data-d="1" aria-label="More: Charger power">+</button></div></div>
+      <div class="f"><label for="limit">Voltage limit <b id="ol"></b></label><div class="st"><button type="button" data-s="limit" data-d="-1" aria-label="Less: Voltage limit">&minus;</button><input type="range" id="limit" min="0.88" max="0.95" step="0.005" value="0.9"><button type="button" data-s="limit" data-d="1" aria-label="More: Voltage limit">+</button></div></div>
+      <div class="f"><label for="load">Household load <b id="oh"></b></label><div class="st"><button type="button" data-s="load" data-d="-1" aria-label="Less: Household load">&minus;</button><input type="range" id="load" min="30" max="110" step="5" value="100"><button type="button" data-s="load" data-d="1" aria-label="More: Household load">+</button></div></div>
+    </div>
+    <p class="note" id="warn" style="margin-top:12px"></p>
+    <p class="note" style="margin-top:20px">Half-power rule: a station halves its charging power when its own bus is within 0.01 pu of the limit. Car arrivals and the household shape are assumed, not measured. Feeder data: Baran and Wu, 1989.</p>
+    <p class="note">The simple rule puts most of the waiting on the station at the far end. For coordination through locational prices instead, see G. K. Pandey and D. Das, <i>Journal of Energy Storage</i>, vol. 189, 126446: <a href="https://doi.org/10.1016/j.est.2026.126446">doi.org/10.1016/j.est.2026.126446</a></p>
+  </div>
+</div>
+</main>
+<script src="feeder.js"></script>
+<script>
+const $=id=>document.getElementById(id),F=Feeder,NS="http://www.w3.org/2000/svg";
+const S={stations:[18,25,33],t:90,shown:0,tab:0,play:0};
+const pos={};for(let k=1;k<=18;k++)pos[k]=[178,20+(k-1)*38];
+for(let k=19;k<=22;k++)pos[k]=[58,pos[2][1]+(k-19)*38];
+for(let k=23;k<=25;k++)pos[k]=[298,pos[3][1]+(k-23)*38];
+for(let k=26;k<=33;k++)pos[k]=[298,pos[6][1]+(k-26)*38];
+function el(p,n,a,t){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.appendChild(e);return e}
+const net=$("net"),B={};
+const LN={};for(const [f,t] of F.LINES)LN[t]=el(net,"line",{x1:pos[f][0],y1:pos[f][1],x2:pos[t][0],y2:pos[t][1],stroke:"#8b939b","stroke-width":2});
+for(let k=1;k<=33;k++){const [x,y]=pos[k],g=el(net,"g",{class:k>1?"bus":""});
+  el(g,"rect",{x:x-34,y:y-19,width:112,height:38,fill:"transparent"});
+  const r=el(g,"rect",{x:x-13,y:y-10,width:26,height:20,rx:10,stroke:"#fff","stroke-width":2});
+  el(g,"text",{class:"in",x,y:y+4.5,"text-anchor":"middle","font-size":12.5,fill:"#fff","font-weight":600},k);
+  const v=el(g,"text",{x:x+19,y:y+0,"font-size":13,fill:"#1c1f23"}),q=el(g,"text",{x:x+19,y:y+13,"font-size":11.5,fill:"#5d646c"});
+  B[k]={r,v,q,g};
+  if(k>1){g.setAttribute("tabindex",0);g.setAttribute("role","button");const go=()=>{const i=S.stations.indexOf(k);if(S.tab)return;if(i<0)S.stations.push(k);else S.stations.splice(i,1);S.stations.sort((a,b)=>a-b);calc()};
+    g.addEventListener("click",go);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}})}}
+el(net,"text",{x:140,y:25,"font-size":12.5,fill:"#5d646c","text-anchor":"end"},"substation");
+const lane=el(net,"g",{"aria-hidden":"true"}),calm=matchMedia("(prefers-reduced-motion:reduce)").matches,PAINT=["#d11f35","#1766b8","#e87700","#0f8a4b","#7b3fb5"];let paint=0;
+function car(k,out){if(calm)return;const g=el(lane,"g",{}),c=PAINT[paint++%5],[x,y]=pos[k],a=x+76,b=x+2;
+  el(g,"path",{d:"M0 5.5V3.2L2.6 2.6 4.4 0h5.4l2.2 2.6 3 .7v2.2z",fill:c});el(g,"circle",{cx:3.8,cy:5.8,r:1.7,fill:"#1c1f23"});el(g,"circle",{cx:11.4,cy:5.8,r:1.7,fill:"#1c1f23"});
+  const at=u=>`translate(${u}px,${y+16}px)`;g.animate([{transform:at(out?b:a),opacity:out?1:.2},{transform:at(out?a:b),opacity:out?0:1}],{duration:420,easing:"ease-in-out"}).onfinish=()=>g.remove()}
+let A,C,HC;
+const mix=(a,b,t)=>"rgb("+a.map((u,i)=>Math.round(u+(b[i]-u)*t)).join()+")";
+function vcol(v,l){if(v<l)return"#d11f35";const t=Math.min(1,(v-l)/(1-l));return t<.3?mix([232,119,0],[178,150,0],t/.3):t<.6?mix([178,150,0],[26,148,74],(t-.3)/.3):mix([26,148,74],[23,102,184],(t-.6)/.4)}
+const P=()=>({stations:S.stations,cars:+$("cars").value,points:+$("points").value,kw:+$("kw").value,limit:+$("limit").value,load:+$("load").value/100,seed:7});
+const hhmm=t=>{const m=720+t*5,h=Math.floor(m/60)%24;return(h%12||12)+":"+String(m%60).padStart(2,"0")+(h<12?" am":" pm")};
+function labels(){const o=P();$("oc").textContent=o.cars;$("op").textContent=o.points;$("ok").textContent=o.kw.toFixed(1)+" kW";$("ol").textContent=o.limit.toFixed(3)+" pu";$("oh").textContent=Math.round(o.load*100)+"%";return o}
+let due=0;function later(){labels();clearTimeout(due);due=setTimeout(calc,60)}
+function calc(){const o=labels();
+  const m=F.loadFlow(o.load,null),[b0,bb]=F.low(m);
+  $("warn").textContent=b0<o.limit?"With this household load, bus "+bb+" is already at "+b0.toFixed(3)+" pu at the evening peak, below the limit, before any EV arrives.":"";
+  if(S.tab){HC=[0,0];for(let k=2;k<=33;k++)HC[k]=F.maxEvs(k,o.limit,o.load,o.kw);hosting(o)}
+  else{A=F.run({...o,rule:false});C=F.run({...o,rule:true});results(o);chart(o);draw()}}
+function results(o){const n=o.cars*S.stations.length,R=[["Lowest voltage",r=>Math.min(...r.vmin).toFixed(3)+" pu"],["Time below limit",r=>r.below+" min"],["Cars charged by noon",r=>r.done+" of "+n],["Average time at station",r=>n?r.hours.toFixed(1)+" h":"0 h"]];
+  for(const b of S.stations)R.push(["\u2003bus "+b,r=>r.stationHours[b].toFixed(1)+" h"]);
+  $("res").innerHTML=R.map(([a,f])=>`<tr><td>${a}</td><td>${f(A)}</td><td>${f(C)}</td></tr>`).join("");
+  let s;if(!n)s="No station yet. Tap a bus on the feeder to add one.";
+  else if(!A.below)s="The feeder handles this evening without any control. Add cars or stations at the far end, such as bus 18.";
+  else{const i=A.vmin.findIndex(v=>v<o.limit);s="Without control the voltage first breaks the limit at bus "+A.bus[i]+", at "+hhmm(i)+". ";
+    const d=S.stations.map(b=>[C.stationHours[b]-A.stationHours[b],b]).sort((x,y)=>y[0]-x[0])[0];
+    s+=C.below?"The half-power rule is not enough here: "+C.below+" minutes are still below the limit.":"The half-power rule keeps it within the limit, but cars at bus "+d[1]+" stay "+d[0].toFixed(1)+" h longer on average.";}
+  $("say").textContent=s}
+const ch=$("chart"),X=t=>44+(t-30)/186*344;let Y;
+function chart(o){ch.innerHTML="";const lo=Math.floor((Math.min(o.limit,...A.vmin,...C.vmin)-.004)*100)/100,hi=1;Y=v=>12+(hi-v)/(hi-lo)*180;
+  for(let v=Math.ceil(lo*50)/50;v<=1.0001;v+=.02){el(ch,"line",{x1:44,x2:388,y1:Y(v),y2:Y(v),stroke:"#e6e9ec"});el(ch,"text",{x:38,y:Y(v)+4,"text-anchor":"end","font-size":12,fill:"#5d646c"},v.toFixed(2))}
+  for(let t=36;t<=216;t+=36)el(ch,"text",{x:X(t),y:210,"text-anchor":t===216?"end":"middle","font-size":12,fill:"#5d646c"},hhmm(t).replace(":00",""));
+  el(ch,"line",{x1:44,x2:388,y1:Y(o.limit),y2:Y(o.limit),stroke:"#d11f35","stroke-dasharray":"5 4","stroke-width":1.5});
+  el(ch,"text",{x:48,y:Y(o.limit)-5,"font-size":12,fill:"#d11f35"},"limit "+o.limit.toFixed(3));
+  const path=r=>r.vmin.map((v,t)=>t<30||t>216?"":(t===30?"M":"L")+X(t).toFixed(1)+" "+Y(v).toFixed(1)).join("");
+  el(ch,"path",{d:path(C),fill:"none",stroke:"#0f8a4b","stroke-width":2.5});el(ch,"path",{d:path(A),fill:"none",stroke:"#1c1f23","stroke-width":2});
+  el(ch,"line",{id:"cur",y1:12,y2:192,stroke:"#f0a500","stroke-width":2});}
+function draw(){const r=S.shown?C:A,t=S.t,m=r.v[t],o=P();
+  for(let k=1;k<=33;k++){const st=r.st[t][k],b=B[k];b.r.setAttribute("fill",vcol(m[k],o.limit));b.r.setAttribute("rx",st?2:10);b.r.setAttribute("stroke",st?"#1c1f23":"#fff");
+    b.v.textContent=m[k]?m[k].toFixed(3):"collapse";b.v.setAttribute("fill",m[k]<o.limit?"#d11f35":"#1c1f23");b.v.setAttribute("y",pos[k][1]+(st?0:4.5));
+    b.q.textContent=st?st[0]+"/"+o.points+(st[1]?" +"+st[1]+" wait":"")+(st[2]?" half":""):"";
+    if(k>1)b.g.setAttribute("aria-label","Bus "+k+", "+m[k].toFixed(3)+" per unit"+(st?", charging station, "+st[0]+" cars charging":""))}
+  const ev={};for(const k in r.st[t])ev[k]=r.st[t][k][0]*o.kw*(r.st[t][k][2]?.5:1);const fl=F.flows(o.load*F.household(t),ev);
+  for(const k in LN){LN[k].setAttribute("stroke",vcol(m[k],o.limit));LN[k].setAttribute("stroke-width",(1.5+7*Math.sqrt(fl[k]/4500)).toFixed(1))}
+  $("clock").textContent=hhmm(t);$("now").textContent=r.vmin[t].toFixed(3)+" pu at bus "+r.bus[t]+", EV load "+Math.round(r.power[t])+" kW";
+  $("time").value=t;const c=$("cur");if(c){const x=X(Math.min(216,Math.max(30,t)));c.setAttribute("x1",x);c.setAttribute("x2",x)}}
+function hosting(o){for(const k in LN){LN[k].setAttribute("stroke","#8b939b");LN[k].setAttribute("stroke-width",2)}let w=2;for(let k=2;k<=33;k++)if(HC[k]<HC[w])w=k;
+  for(let k=1;k<=33;k++){const b=B[k],n=HC[k];b.q.textContent="";b.v.setAttribute("fill","#1c1f23");b.v.setAttribute("y",pos[k][1]+4.5);b.r.setAttribute("rx",10);b.r.setAttribute("stroke","#fff");
+    if(k===1){b.v.textContent="";b.r.setAttribute("fill","#5d646c");continue}
+    b.v.textContent=n>500?"500+":n;b.r.setAttribute("fill",n===0?"#d11f35":vcol(1e-6+Math.min(1,Math.max(0,Math.log(n/20)/Math.log(20))),0));b.g.setAttribute("aria-label","Bus "+k+", at most "+n+" EVs")}
+  $("ht").textContent=HC[w]?"The weakest place is bus "+w+": "+HC[w]+" EVs":"No room for any EV";
+  $("hsay").textContent=HC[w]?"Bus 6, closer to the substation, takes "+(HC[6]>500?"over 500":HC[6])+". The same charger costs the feeder far more voltage at the end of a long line.":"The household load alone already takes the voltage below the limit. Lower the load or the limit to see the numbers."}
+function tick(){if(!S.play)return;S.t++;if(S.t>216){S.t=216;stop()}draw();const q=(S.shown?C:A).st[S.t];for(const k in q){if(q[k][3])car(k,0);if(q[k][4])car(k,1)}if(S.play)S.play=setTimeout(tick,110)}
+function stop(){clearTimeout(S.play);S.play=0;$("play").textContent="Play"}
+$("play").onclick=()=>{if(S.play)return stop();if(S.t>=216)S.t=42;$("play").textContent="Pause";S.play=setTimeout(tick,10)};
+$("time").oninput=e=>{stop();S.t=+e.target.value;draw()};
+for(const i of ["cars","points","kw","limit","load"])$(i).oninput=later;
+document.querySelectorAll(".st button").forEach(b=>b.onclick=()=>{const e=$(b.dataset.s);b.dataset.d>0?e.stepUp():e.stepDown();later()});
+document.getElementsByName("c").forEach(r=>r.onchange=()=>{S.shown=+r.value;draw()});
+[0,1].forEach(i=>$("t"+i).onclick=()=>{stop();S.tab=i;for(const j of[0,1]){$("t"+j).setAttribute("aria-selected",i===j);$("p"+j).hidden=i!==j}$("ctl").hidden=i===1;calc()});
+calc();
+</script>
+</body>
+</html>

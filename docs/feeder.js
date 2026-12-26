@@ -51,11 +51,12 @@
     for (let t = 0; t < STEPS; t++) {
       const now = 12 + t * H, ev = new Float64Array(34); let tot = 0; const snap = {};
       for (const s of st) {
-        while (s.todo.length && s.todo[0][0] <= now && s.on.length < o.points) s.on.push(s.todo.shift());
+        let came = 0;
+        while (s.todo.length && s.todo[0][0] <= now && s.on.length < o.points) { s.on.push(s.todo.shift()); came++; }
         const p = o.kw * (s.half ? .5 : 1), queue = s.todo.filter(c => c[0] <= now).length;
-        ev[s.bus] += p * s.on.length; tot += p * s.on.length; snap[s.bus] = [s.on.length, queue, s.half];
+        ev[s.bus] += p * s.on.length; tot += p * s.on.length; snap[s.bus] = [s.on.length, queue, s.half, came, 0];
         for (const c of s.on) { c[1] -= p * H; if (c[1] <= 1e-9) { out.done++; wait += now + H - c[0]; s.n++; s.h += now + H - c[0]; } }
-        s.on = s.on.filter(c => c[1] > 1e-9);
+        const before = s.on.length; s.on = s.on.filter(c => c[1] > 1e-9); snap[s.bus][4] = before - s.on.length;
       }
       const m = loadFlow(o.load * household(t), ev) || new Float64Array(34);
       if (o.rule) for (const s of st) s.half = m[s.bus] < o.limit + (s.half ? .02 : .01);
@@ -66,6 +67,8 @@
     out.stationHours = Object.fromEntries(st.map(s => [s.bus, s.h / Math.max(s.n, 1)]));
     return out;
   }
-  const api = { LINES, par, loadFlow, low, maxEvs, run, STEPS, P };
+  // Power through each line in kW (losses left out), used only for line thickness.
+  function flows(scale, ev) { const f = new Float64Array(34); for (let k = 1; k <= N; k++) f[k] = P[k] * scale + (ev[k] || 0); for (let n = ORDER.length - 1; n >= 0; n--) f[par[ORDER[n]]] += f[ORDER[n]]; return f; }
+  const api = { LINES, par, loadFlow, low, maxEvs, run, flows, household, STEPS, P };
   if (typeof module !== "undefined") module.exports = api; else g.Feeder = api;
 })(this);
