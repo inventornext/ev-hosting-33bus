@@ -4,6 +4,9 @@
   const RAW = [[50,510],[320,510],[50,440],[130,440],[220,440],[320,440],[420,380],[320,380],[220,380],[220,320],[130,320],[50,320],[50,50],[130,190],[220,190],[320,320],[320,260],[420,320],[320,190],[320,50],[220,50],[220,130],[130,130],[130,50]];
   const XY = [null, ...RAW.map(([x, y]) => [x - 50 + 3, (510 - y) * .9])];
   const PARK = [[284, 183], [97, 383], [18, 15]];            // top left corner of each car park
+  // middle of the houses that belong to each junction (stations have none)
+  const HOME = { 2: [238, 29], 3: [43, 90], 4: [128, 89], 5: [146, 29], 6: [228, 86], 7: [335, 84], 8: [318, 138], 9: [226, 138], 10: [142, 198], 11: [128, 137], 12: [43, 138], 13: [40, 380], 14: [48, 262], 15: [142, 252], 17: [240, 251], 18: [377, 240], 19: [245, 314], 20: [330, 398], 21: [198, 392], 22: [198, 314], 23: [48, 328] };
+  const ROOF = [["#b5583f", "#99452f"], ["#8d8f93", "#74777c"], ["#a8694a", "#8b5337"]];
   const PAINT = ["#c8372d", "#2a6fb0", "#e0a11b", "#3d8a4e", "#7b4a9e", "#d9692a", "#17848c", "#8a5a3c", "#b83a78", "#5c6670", "#6f8f1f", "#33418f"];
   const el = (n, a, p, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; if (p) p.appendChild(e); return e; };
   const map = $("map"), line = (a, b, s, p) => el("line", { x1: XY[a][0], y1: XY[a][1], x2: XY[b][0], y2: XY[b][1], "stroke-linecap": "round", ...s }, p);
@@ -16,12 +19,27 @@
   const over = el("g", {}, map);                              // routes being compared
   C.ROADS.forEach(([a, b, m]) => {
     const [x1, y1] = XY[a], [x2, y2] = XY[b], x = (x1 + x2) / 2, y = (y1 + y2) / 2, flat = Math.abs(y1 - y2) < 1, up = Math.abs(x1 - x2) < 1;
-    el("text", { x: x + (flat ? 0 : up ? 11 : a === 18 ? 16 : 10), y: y + (flat ? -8 : up ? 3 : -6), "font-size": 9, fill: "#4c5547", "text-anchor": "middle" }, map, m);
+    el("text", { x: x + (flat ? 0 : up ? (a === 15 ? -11 : 11) : a === 18 ? 16 : 10), y: y + (flat ? -8 : up ? (a === 21 ? -15 : 3) : -6), "font-size": 9, fill: "#4c5547", "text-anchor": "middle" }, map, m);
   });
   for (let i = 1; i < 25; i++) {
     el("circle", { cx: XY[i][0], cy: XY[i][1], r: 7.5, fill: "#fff", stroke: "#4c5547", "stroke-width": 1 }, map);
     el("text", { x: XY[i][0], y: XY[i][1] + 3.2, "font-size": 9, "text-anchor": "middle", fill: "#22262b" }, map, i);
   }
+  // small houses, three at each junction
+  Object.entries(HOME).forEach(([n, [x, y]]) => {
+    const g = el("g", {}); map.insertBefore(g, over);
+    el("line", { x1: XY[n][0], y1: XY[n][1], x2: x, y2: y + 9, stroke: "#7f8678", "stroke-width": 5 }, g);
+    el("line", { x1: XY[n][0], y1: XY[n][1], x2: x, y2: y + 9, stroke: "#f4f4ef", "stroke-width": 3.4 }, g);
+    el("rect", { x: x - 22, y: y - 1, width: 44, height: 18, rx: 1.5, fill: "#d3d5d0" }, g);
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = ROOF[(k + +n) % 3], hx = x - 21.5 + 14.7 * k;
+      const L = hx + .8, W = 12, T = y - 14, B = y - 2, m = (T + B) / 2, p = (...q) => q.map(c => c.join()).join(" "), e = { stroke: "#4c3a30", "stroke-width": .5, "stroke-linejoin": "round" };
+      el("polygon", { points: p([L, T], [L + W, T], [L + W - 4, m], [L + 4, m]), fill: a, ...e }, g);          // roof from above, four slopes
+      el("polygon", { points: p([L, B], [L + W, B], [L + W - 4, m], [L + 4, m]), fill: b, ...e }, g);
+      el("polygon", { points: p([L, T], [L + 4, m], [L, B]), fill: b, ...e }, g);
+      el("polygon", { points: p([L + W, T], [L + W - 4, m], [L + W, B]), fill: a, ...e }, g);
+    }
+  });
   // car parks: six plugs each, waiting cars line up below
   const BW = 11.2, BH = 24;
   C.STATIONS.forEach((s, i) => {
@@ -34,14 +52,14 @@
     el("rect", { x: nx - 10, y: ny - 10, width: 20, height: 20, rx: 2, fill: "#0b4ea2", stroke: "#fff", "stroke-width": 1.5 }, g);
     el("text", { x: nx, y: ny + 5.2, "font-size": 15, "font-weight": 700, "text-anchor": "middle", fill: "#fff" }, g, s.id);
   });
-  const cars = el("g", {}, map);
+  const ring = el("circle", { r: 13, fill: "none", stroke: "#0b4ea2", "stroke-width": 2.4, visibility: "hidden" }, map), cars = el("g", {}, map);
 
   function makeCar(i) {                                       // seen from above, nose to the right
     const g = el("g", {}, cars), b = el("g", {}, g);
     el("rect", { x: -9.5, y: -5, width: 19, height: 10, rx: 3, fill: PAINT[i], stroke: "#22262b", "stroke-width": .8 }, b);
     el("rect", { x: 2.6, y: -3.8, width: 3, height: 7.6, rx: 1, fill: "#23313d" }, b);
     el("rect", { x: -7.8, y: -3.6, width: 2, height: 7.2, rx: .8, fill: "#23313d" }, b);
-    return { g, b, set(x, y, deg) { g.setAttribute("transform", `translate(${x} ${y})`); b.setAttribute("transform", `rotate(${deg})`); } };
+    return { g, b, set(x, y, deg) { g.setAttribute("transform", `translate(${x} ${y})`); b.setAttribute("transform", `rotate(${deg}) scale(.8)`); } };
   }
 
   // voltmeters
@@ -82,18 +100,22 @@
   }
   const slot = (k, i, waits) => waits ? [PARK[k][0] + 9 + 22 * (i % 3), PARK[k][1] + BH + 11 + 13 * Math.floor(i / 3), 180] : [PARK[k][0] + BW * i + BW / 2, PARK[k][1] + BH / 2 + .5, -90];
 
-  let seed = 18, plan, i, phase, t, now, car, pos, playing = false, speed = 1, last = 0;
+  let seed = 18, fleet, plan, i, phase, t, now, car, pos, playing = false, speed = 1, last = 0;
   const say = h => { $("say").innerHTML = h; };
   const s = n => C.STATIONS[n].id;
   function reset() {
     plan = C.evening(seed); i = -1; phase = "next"; t = 0; cars.replaceChildren(); over.replaceChildren();
     meters.forEach((m, k) => { m.v = m.to = base[k]; m.draw(); }); count([0, 0, 0], [0, 0, 0]);
+    // every car waits outside its house; a fourth car from the same junction shows up once the first has left
+    const seen = {}; ring.setAttribute("visibility", "hidden");
+    fleet = plan.map((c, n) => { const k = seen[c.from] = (seen[c.from] ?? -1) + 1, [x, y] = HOME[c.from], v = makeCar(n); v.home = [x + 14.7 * (k % 3 - 1), y + 8.5, 90]; v.set(...v.home); v.late = k >= 3; if (v.late) v.g.setAttribute("visibility", "hidden"); return v; });
   }
-  const TIME = { start: 1.1, look: 3.2, park: .9, read: 2.6 };
+  const TIME = { start: 1.8, look: 3.2, out: 1.3, park: .9, read: 2.6 };
   function enter(p) {
     phase = p; t = 0; const c = plan[i];
-    if (p === "start") { car = makeCar(i); pos = track(c.routes[c.to].path); car.set(...pos(0)); say(`<b>Car ${i + 1}</b> needs charging. It starts at junction ${c.from}.`); }
+    if (p === "start") { car = fleet[i]; car.g.setAttribute("visibility", "visible"); pos = track(c.routes[c.to].path); ring.setAttribute("cx", car.home[0]); ring.setAttribute("cy", car.home[1]); ring.setAttribute("visibility", "visible"); say(`<b>Car ${i + 1}</b> needs charging. It is parked at home near junction ${c.from}.`); }
     if (p === "look") { showRoutes(c); say(`<b>Car ${i + 1}</b>: ` + c.routes.map((r, k) => `${s(k)} is ${r.min} min`).join(", ") + `. It picks <b>${s(c.to)}</b>, the nearest.`); }
+    if (p === "out") ring.setAttribute("visibility", "hidden");
     if (p === "park") { over.replaceChildren(); car.a = pos(1e9); car.z = slot(c.to, (c.waits ? c.wait : c.on)[c.to] - 1, c.waits); }
     if (p === "read") {
       count(c.on, c.wait); meters.forEach((m, k) => m.to = c.v[k]); const v = c.v[c.to], was = i ? plan[i - 1].v[c.to] : base[c.to];
@@ -109,9 +131,15 @@
     meters.forEach(m => { if (Math.abs(m.to - m.v) > 1e-5) { m.v += (m.to - m.v) * Math.min(1, dt * 2.6); m.draw(); } else if (m.v !== m.to) { m.v = m.to; m.draw(); } });
     t += dt; const c = plan[i];
     if (phase === "next") { if (++i >= plan.length) return finish(); return enter("start"); }
+    if (phase === "out") {                                    // from the house, down the lane, onto the road
+      const f = Math.min(1, t / TIME.out), e = f * f * (3 - 2 * f), a = car.home, z = pos(0), m = [HOME[c.from][0], HOME[c.from][1] + 11], u = 1 - e;
+      const x = u * u * a[0] + 2 * u * e * m[0] + e * e * z[0], y = u * u * a[1] + 2 * u * e * m[1] + e * e * z[1];
+      const want = Math.atan2(z[1] - m[1], z[0] - m[0]) * 180 / Math.PI, near = (q, d, w) => q + ((((d - q + 540) % 360) + 360) % 360 - 180) * w;
+      car.set(x, y, f < .6 ? near(a[2], want, f / .6) : near(want, z[2], (f - .6) / .4));
+    }
     if (phase === "drive") { const m = t / .5; car.set(...pos(m)); if (m >= c.routes[c.to].min) enter("park"); return; }
     if (phase === "park") { const f = Math.min(1, t / TIME.park), e = f * f * (3 - 2 * f), a = car.a, z = car.z, turn = ((z[2] - a[2] + 540) % 360) - 180; car.set(a[0] + (z[0] - a[0]) * e, a[1] + (z[1] - a[1]) * e, a[2] + turn * e); }
-    if (t >= TIME[phase]) { if (phase === "start") enter("look"); else if (phase === "look") enter("drive"); else if (phase === "park") enter("read"); else phase = "next"; }
+    if (t >= TIME[phase]) { if (phase === "start") enter("look"); else if (phase === "look") enter("out"); else if (phase === "out") enter("drive"); else if (phase === "park") enter("read"); else phase = "next"; }
   }
   function frame(ms) { if (!playing) return; const dt = Math.min(.05, (ms - last) / 1000) * speed; last = ms; step(dt); if (playing) requestAnimationFrame(frame); }
   $("go").onclick = () => {
