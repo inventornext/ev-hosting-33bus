@@ -6,7 +6,7 @@
   const PARK = [[284, 183], [97, 383], [18, 15]];            // top left corner of each car park
   // middle of the houses that belong to each junction (stations have none)
   const HOME = { 2: [238, 29], 3: [43, 90], 4: [128, 89], 5: [146, 29], 6: [228, 86], 7: [335, 84], 8: [318, 138], 9: [226, 138], 10: [142, 198], 11: [128, 137], 12: [43, 138], 13: [40, 380], 14: [48, 262], 15: [142, 252], 17: [240, 251], 18: [377, 240], 19: [245, 314], 20: [330, 398], 21: [198, 392], 22: [198, 314], 23: [48, 328] };
-  const ROOF = [["#b5583f", "#99452f"], ["#8d8f93", "#74777c"], ["#a8694a", "#8b5337"]];
+  const ROOF = [["#c4452f", "#7a4a2c"], ["#3f6f9c", "#7a4a2c"], ["#a5562f", "#2f5d46"]], WALL = ["#fff3d6", "#ffffff", "#f3e3c3"];
   const PAINT = ["#c8372d", "#2a6fb0", "#e0a11b", "#3d8a4e", "#7b4a9e", "#d9692a", "#17848c", "#8a5a3c", "#b83a78", "#5c6670", "#6f8f1f", "#33418f"];
   const el = (n, a, p, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; if (p) p.appendChild(e); return e; };
   const map = $("map"), line = (a, b, s, p) => el("line", { x1: XY[a][0], y1: XY[a][1], x2: XY[b][0], y2: XY[b][1], "stroke-linecap": "round", ...s }, p);
@@ -33,11 +33,12 @@
     el("rect", { x: x - 22, y: y - 1, width: 44, height: 18, rx: 1.5, fill: "#d3d5d0" }, g);
     for (let k = 0; k < 3; k++) {
       const [a, b] = ROOF[(k + +n) % 3], hx = x - 21.5 + 14.7 * k;
-      const L = hx + .8, W = 12, T = y - 14, B = y - 2, m = (T + B) / 2, p = (...q) => q.map(c => c.join()).join(" "), e = { stroke: "#4c3a30", "stroke-width": .5, "stroke-linejoin": "round" };
-      el("polygon", { points: p([L, T], [L + W, T], [L + W - 4, m], [L + 4, m]), fill: a, ...e }, g);          // roof from above, four slopes
-      el("polygon", { points: p([L, B], [L + W, B], [L + W - 4, m], [L + 4, m]), fill: b, ...e }, g);
-      el("polygon", { points: p([L, T], [L + 4, m], [L, B]), fill: b, ...e }, g);
-      el("polygon", { points: p([L + W, T], [L + W - 4, m], [L + W, B]), fill: a, ...e }, g);
+      const c = hx + 6.8, B = y - .5, e = { stroke: "#3b2f28", "stroke-width": .55, "stroke-linejoin": "round" };   // seen from the front
+      el("rect", { x: c + 2.6, y: B - 14.6, width: 2.2, height: 5, fill: "#8a5a44", ...e }, g);                      // chimney
+      el("rect", { x: c - 5, y: B - 8.4, width: 10, height: 8.4, fill: WALL[(k + +n) % 3], ...e }, g);
+      el("polygon", { points: `${c - 6.8},${B - 7.8} ${c},${B - 15} ${c + 6.8},${B - 7.8}`, fill: a, ...e }, g);     // roof
+      el("rect", { x: c - 3.8, y: B - 5.4, width: 3, height: 5.4, fill: b, ...e }, g);                              // door
+      el("rect", { x: c + .7, y: B - 6, width: 3.1, height: 3.1, fill: "#9fd0ea", ...e }, g);                      // window
     }
   });
   // car parks: six plugs each, waiting cars line up below
