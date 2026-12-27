@@ -4,9 +4,19 @@ A small study on the IEEE 33-bus test feeder. Cars arrive in the evening, plug i
 
 **Try it in the browser:** https://inventornext.github.io/ev-hosting-33bus/
 
-Press Start and watch the evening. Tap a dashed box to build another charging station. The picture shows five of the 33 buses (3, 6, 10, 14 and 18); the load flow solves all of them. The engineer's view has the feeder diagram, the voltage curve and the EV limit at each bus.
+Twelve cars, three charging stations, one at a time on the Sioux Falls road network. Each car takes the quickest route to a charger. One station fills up and its voltage falls below the limit while another stays nearly empty. Press Start and follow the cars. The engineer's view has the feeder diagram, the voltage curve and the EV limit at each bus.
 
-![One road, five houses](results/road.png)
+![Sioux Falls road map with three charging stations](results/map.png)
+
+Over 1,000 random evenings (`python city.py`):
+
+| Station | Junction | Bus | Cars out of 12 | Final voltage | Evenings below 0.90 pu |
+|---|---|---|---|---|---|
+| A | 16 | 18 | 7.5 | 0.888 pu | 997 |
+| B | 24 | 25 | 3.5 | 0.965 pu | 0 |
+| C | 1 | 22 | 1.0 | 0.990 pu | 0 |
+
+The station places and their buses are my choice, and they matter: A is central on the roads and at the weak end of the feeder.
 
 ## What it shows
 
@@ -31,6 +41,7 @@ The simple rule protects the voltage, but drivers at the far end wait the longes
 
 ```
 pip install -r requirements.txt
+python city.py
 python evening.py
 python plots.py
 pytest
@@ -38,7 +49,8 @@ pytest
 
 - `feeder.py`: feeder data, backward-forward sweep load flow, EV limit per bus
 - `evening.py`: car arrivals, queues and the half-power rule
-- `docs/`: the simple page and the engineer's view, which solve the same load flow in JavaScript
+- `city.py`: Sioux Falls roads, quickest routes and the voltage at each station
+- `docs/`: the road map page and the engineer's view, which solve the same load flow in JavaScript
 
 ## Checks
 
@@ -49,10 +61,13 @@ pytest
 
 - Voltage only. The test data has no line current ratings, so results close to the substation are too high.
 - The limit is 0.90 pu. At full household load the feeder is already at 0.913 pu, so a 0.95 pu limit leaves no room even without EVs.
+- Road map page: free-flow driving times, 50 kW plugs, household load at its peak, and no car leaves before the last one arrives.
 - Balanced three-phase feeder, unity power factor charging. Arrivals and the household load shape are assumed.
 
 ## Related paper
 
 For coordinating stations through locational prices: G. K. Pandey and D. Das, "Decentralised dispatch of mobile energy storage using closed-form locational pricing in coupled traffic-power networks", *Journal of Energy Storage*, vol. 189, 126446, 2026. https://doi.org/10.1016/j.est.2026.126446. The method and code of that paper are not part of this repository.
+
+Road data: Transportation Networks for Research Core Team, *Transportation Networks for Research*, https://github.com/bstabler/TransportationNetworks.
 
 Feeder data: M. E. Baran and F. F. Wu, "Network reconfiguration in distribution systems for loss reduction and load balancing", *IEEE Transactions on Power Delivery*, vol. 4, no. 2, 1989.

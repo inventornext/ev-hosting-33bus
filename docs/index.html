@@ -3,82 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How many EVs can one power line take?</title>
-<meta name="description" content="Build EV charging stations along one road, start the evening, and watch what happens to the voltage. IEEE 33-bus load flow in the browser.">
+<title>Every car takes the nearest charger</title>
+<meta name="description" content="Electric cars on the Sioux Falls road network drive to the nearest charger, one at a time. Watch the voltage at each charger. 33-bus load flow in the browser.">
 <style>
-:root{--ink:#1b2430;--mute:#59636f;--line:#d3d9df;--go:#14843f;--bad:#c8202f;--blue:#1766b8}
+:root{--ink:#22262b;--mute:#5d646b;--land:#dce8cf;--bad:#c4161c;--sign:#0b4ea2}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:980px;margin:0 auto;padding:14px 12px 40px}
-h1{font-size:24px;line-height:1.2;margin:0 0 4px}
-h2{font-size:18px;margin:0 0 8px}
-p{margin:0 0 10px;max-width:62ch}
-a{color:var(--blue)}
-.cols{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:26px;align-items:start}
-#stage{position:relative}
-canvas{display:block;width:100%;border-radius:10px;cursor:pointer;touch-action:manipulation}
-#bar{display:flex;align-items:center;gap:12px;margin:8px 0}
-#go{font:inherit;font-size:19px;font-weight:700;color:#fff;background:var(--go);border:0;border-radius:8px;padding:12px 22px;min-width:120px;min-height:50px;cursor:pointer}
-#clock{font-size:26px;font-weight:700;white-space:nowrap}
-#msg{min-height:46px;margin:0 0 8px;font-size:16px;line-height:1.4}
-#msg.bad{color:var(--bad);font-weight:600}
-.smart{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:8px;margin:0 0 14px;cursor:pointer}
-.smart input{appearance:none;-webkit-appearance:none;flex:none;width:54px;height:30px;border-radius:15px;background:#aab3bc;position:relative;margin:0;cursor:pointer;transition:background .15s}
-.smart input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
-.smart input:checked{background:var(--go)}
-.smart input:checked::after{left:27px}
-.smart small{display:block;color:var(--mute);font-size:14px}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;min-width:0;height:44px;margin:0;background:none;touch-action:pan-y;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#d5dade}
-input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#d5dade}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--blue)}
-input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--blue);border:3px solid #fff}
-.f{margin-bottom:4px}
-.f label{display:block;font-size:15px}
-.f label b{float:right}
-.st{display:flex;align-items:center;gap:8px}
-.st button{flex:none;width:46px;height:46px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:24px;line-height:1;cursor:pointer;touch-action:manipulation}
-details{border-top:1px solid var(--line);padding:4px 0;margin-top:10px}
-summary{cursor:pointer;padding:10px 0;font-weight:600}
-table{border-collapse:collapse;width:100%;margin:0 0 10px}
-th,td{padding:8px 0 8px 10px;border-bottom:1px solid var(--line);text-align:right;font-weight:400}
-th:first-child,td:first-child{text-align:left;padding-left:0}
-thead th{color:var(--mute);font-size:14px}
-td.b{color:var(--bad);font-weight:700}td.g{color:var(--go);font-weight:700}
-.note{font-size:14px;color:var(--mute)}
-button:focus-visible,input:focus-visible,canvas:focus-visible,summary:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
-@media(max-width:820px){.cols{grid-template-columns:1fr;gap:14px}}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:0 auto;padding:12px 12px 36px}
+h1{font-size:21px;line-height:1.2;margin:0 0 6px}
+h2{font-size:17px;margin:22px 0 4px}
+p,li{max-width:64ch}
+p{margin:0 0 8px}
+ul{margin:0;padding-left:20px}
+a{color:var(--sign)}
+#say{min-height:72px;margin:0;font-size:17px;line-height:1.38}
+#say b.bad{color:var(--bad)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+svg{display:block;width:100%;height:auto}
+#map{border:1px solid #9aa58c}
+#meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.m{text-align:center;font-size:13px;color:var(--mute);line-height:1.3}
+.m strong{display:block;color:var(--ink);font-size:15px}
+.m .n{display:block;font-size:19px;font-weight:700;color:var(--ink)}
+.m.low .n{color:var(--bad)}
+.bar{display:flex;gap:8px;align-items:center;margin:4px 0 0;position:sticky;bottom:0;background:#fff;padding:8px 0;z-index:2}
+button{font:inherit;min-height:48px;border-radius:4px;cursor:pointer;touch-action:manipulation}
+#go{flex:1;font-size:18px;font-weight:700;background:var(--sign);color:#fff;border:0}
+#fast{width:96px;background:#fff;color:var(--ink);border:1px solid #8b9299}
+button:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
+@media(min-width:800px){
+ .wrap{align-items:start;grid-template-columns:minmax(0,560px) minmax(0,1fr);column-gap:28px;grid-template-rows:auto auto 1fr}
+ #map{grid-column:1;grid-row:1/4}
+ h1{font-size:26px}#say{font-size:19px;min-height:132px}
+ #meters{gap:10px}.bar{position:static}
+}
 </style>
 </head>
 <body>
 <main>
-<h1>How many EVs can one power line take?</h1>
-<div class="cols">
-  <div id="stage">
-    <div id="bar"><button id="go">Start</button><span id="clock"></span></div>
-    <p id="msg" role="status"></p>
-    <canvas id="town" tabindex="0" aria-label="One road and one power line with five houses. Each house has a place for a charging station."></canvas>
-  </div>
-  <div>
-    <label class="smart"><input type="checkbox" id="smart" role="switch"><span><b>Half-power charging</b><small>When the voltage gets low, that station charges at half power.</small></span></label>
-    <h2>Full power or half power?</h2>
-    <table><thead><tr><th></th><th>Full power</th><th>Half-power rule</th></tr></thead><tbody id="res"></tbody></table>
-    <p id="say"></p>
-    <h2>Change the evening</h2>
-    <div class="f"><label for="cars">Cars at each station <b id="ocars"></b></label><div class="st"><button data-s="cars" data-d="-1" aria-label="Fewer cars">&minus;</button><input type="range" id="cars" min="10" max="120" step="5" value="60"><button data-s="cars" data-d="1" aria-label="More cars">+</button></div></div>
-    <div class="f"><label for="points">Charging points at each station <b id="opoints"></b></label><div class="st"><button data-s="points" data-d="-1" aria-label="Fewer charging points">&minus;</button><input type="range" id="points" min="5" max="60" step="5" value="25"><button data-s="points" data-d="1" aria-label="More charging points">+</button></div></div>
-    <div class="f"><label for="kw">Charger power <b id="okw"></b></label><div class="st"><button data-s="kw" data-d="-1" aria-label="Less power">&minus;</button><input type="range" id="kw" min="3.7" max="59.2" step="3.7" value="7.4"><button data-s="kw" data-d="1" aria-label="More power">+</button></div></div>
-    <details><summary>How it works</summary>
-      <p>Behind the picture is the IEEE 33-bus test feeder. For every five minutes the page solves the load flow for all 33 buses. To keep the picture simple it shows only five of them: houses 1 to 5 are buses 3, 6, 10, 14 and 18. The number under each house is its voltage in percent of normal. Below 90% is too low.</p>
-      <p>Car arrivals and the household load are assumed, not measured. Cars on the road are for show; the number charging at each station comes from the simulation.</p>
-      <p>The half-power rule keeps the voltage up, but drivers at the far end of the line wait the longest. For coordination through locational prices instead, see G. K. Pandey and D. Das, <i>Journal of Energy Storage</i>, vol. 189, 126446: <a href="https://doi.org/10.1016/j.est.2026.126446">doi.org/10.1016/j.est.2026.126446</a></p>
-      <p class="note">Feeder data: Baran and Wu, 1989.</p>
-    </details>
-    <p id="eng"><a href="engineer.html">Engineer's view: feeder diagram, voltage curve and EV limit at each bus</a></p>
-  </div>
+<h1>Every car takes the nearest charger</h1>
+<div class="wrap">
+<p id="say" aria-live="polite">Twelve electric cars, three charging stations. Press Start and follow one car at a time.</p>
+<svg id="map" viewBox="-24 -22 424 464" role="img" aria-label="Map of the Sioux Falls road network with charging stations A, B and C"></svg>
+<div id="meters"></div>
+<div class="bar"><button id="go">Start</button><button id="fast" aria-pressed="false">Faster</button></div>
 </div>
+
+<h2>What you are looking at</h2>
+<ul>
+<li>The roads are the Sioux Falls test network: 24 junctions, 38 roads. The small numbers on the roads are driving minutes. Yellow roads have room for the most traffic.</li>
+<li>Each car takes the quickest route to a charger, without knowing what the others do.</li>
+<li>The needles show voltage at the station. 1.00 is full voltage, and below 0.90 is too low.</li>
+<li>All three stations hang on one power line, the 33-bus test feeder. A is at its far end (bus 18), B is on a side branch (bus 25), C is on a branch that starts near the substation (bus 22).</li>
+<li>Assumed: evening peak load, 6 plugs of 50 kW per station, and every car still charging when the last one arrives. Where I put the stations matters. Over 1,000 random evenings, A gets 7 or 8 of the 12 cars on average and ends below 0.90 in 997 of them.</li>
+</ul>
+<p style="margin-top:12px"><a href="engineer.html">Engineer's view of the feeder</a></p>
+<p>I worked on this problem in my PhD: G. K. Pandey and D. Das, <a href="https://doi.org/10.1016/j.est.2026.126446">Journal of Energy Storage, vol. 189, 126446, 2026</a>.</p>
+<p style="color:var(--mute);font-size:14px">Road data: <a href="https://github.com/bstabler/TransportationNetworks">Transportation Networks for Research</a>. Feeder data: Baran and Wu, 1989.</p>
 </main>
 <script src="feeder.js"></script>
-<script src="town.js"></script>
+<script src="city.js"></script>
+<script src="map.js"></script>
 </body>
 </html>
